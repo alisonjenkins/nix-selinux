@@ -178,8 +178,10 @@ in
         };
 
         # The scheduled optimisation does not finish before labels are back.
+        # After it stops, not after it starts: the service is of type
+        # simple, for which "started" is the moment the optimiser begins.
         nix-optimise = lib.mkIf config.nix.optimise.automatic {
-          serviceConfig.ExecStartPost = [ "${setup}" ];
+          serviceConfig.ExecStopPost = [ "${setup}" ];
         };
 
         # A boot without SELinux (the last resort in the manual) creates
