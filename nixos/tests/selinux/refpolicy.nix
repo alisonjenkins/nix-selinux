@@ -247,9 +247,9 @@
             " -p CapabilityBoundingSet= -p NoNewPrivileges=yes"
             " /run/current-system/sw/bin/ping -c 1 -I 127.0.0.1 127.0.0.1"
         )
-        for domain in ["initrc_t", "unconfined_t"]:
-            found = machine.succeed(f"sesearch -A -s {domain} -c icmp_socket -p node_bind").strip()
-            assert found != "", domain
+        for source in ["initrc_t", "unconfined_t"]:
+            found = machine.succeed(f"sesearch -A -s {source} -c icmp_socket -p node_bind").strip()
+            assert found != "", source
 
     with subtest("the Nix daemon runs in its domain and builds in the build domain"):
         machine.succeed("systemctl start nix-daemon.service")

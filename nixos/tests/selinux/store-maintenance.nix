@@ -142,8 +142,17 @@
 
     with subtest("the scheduled optimisation restores labels after it has finished"):
         machine.succeed("systemctl start nix-optimise.service")
-        machine.wait_until_succeeds("! systemctl is-active -q nix-optimise.service")
+        # Not is-active: that is already false while ExecStopPost runs.
+        machine.wait_until_succeeds(
+            "test \"$(systemctl show -P ActiveState nix-optimise.service)\" = inactive"
+        )
         assert machine.succeed("systemctl show -P Result nix-optimise.service").strip() == "success"
+        # The optimiser takes a moment on this small store, too short for
+        # the times below to tell the two hooks apart.
+        hook = machine.succeed("systemctl show -P ExecStopPost nix-optimise.service")
+        assert "selinux-setup" in hook, "labels are not restored when the optimiser stops"
+        hook = machine.succeed("systemctl show -P ExecStartPost nix-optimise.service")
+        assert "selinux-setup" not in hook, "labels are restored when the optimiser starts"
         finished = int(
             machine.succeed(
                 "systemctl show -P ExecMainExitTimestampMonotonic nix-optimise.service"
