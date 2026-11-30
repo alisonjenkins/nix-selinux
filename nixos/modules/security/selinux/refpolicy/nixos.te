@@ -75,17 +75,24 @@ domain_role_change_exemption(initrc_t)
 # Seen at boot: PCRE just-in-time compilation in grep, and agetty.
 allow initrc_t self:process execmem;
 allow initrc_t self:capability2 checkpoint_restore;
-# Two kernel interfaces the policy's notion of unconfined leaves out:
+# Kernel interfaces the policy's notion of unconfined leaves out:
 # performance events, which eBPF programs such as Cilium's report
-# through, and io_uring, which programs in containers use.
+# through, io_uring, which programs in containers use, and binding the
+# two socket kinds its network rules do not list. Unprivileged ping,
+# as monitoring probes in containers use it, binds an ICMP socket.
+gen_require(`
+	attribute node_type;
+')
 allow initrc_t self:perf_event { open cpu kernel tracepoint read write };
 allow initrc_t self:io_uring { override_creds sqpoll cmd };
+allow initrc_t node_type:{ icmp_socket dccp_socket } node_bind;
 optional_policy(`
 	gen_require(`
 		type unconfined_t;
 	')
 	allow unconfined_t self:perf_event { open cpu kernel tracepoint read write };
 	allow unconfined_t self:io_uring { override_creds sqpoll cmd };
+	allow unconfined_t node_type:{ icmp_socket dccp_socket } node_bind;
 ')
 
 # The reference policy lets sshd start sessions only in its own user

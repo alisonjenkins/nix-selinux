@@ -238,6 +238,19 @@
             assert found == "", found
         assert machine.succeed("sesearch -A -s initrc_t -t shadow_t -c file -p read").strip() != ""
 
+    with subtest("a generic service can ping without privileges"):
+        # What a monitoring probe in a container does: an ICMP socket
+        # of the unprivileged kind, bound to an address.
+        machine.succeed("sysctl -w net.ipv4.ping_group_range='0 2147483647'")
+        machine.succeed(
+            "systemd-run --wait --collect --service-type=exec"
+            " -p CapabilityBoundingSet= -p NoNewPrivileges=yes"
+            " /run/current-system/sw/bin/ping -c 1 -I 127.0.0.1 127.0.0.1"
+        )
+        for domain in ["initrc_t", "unconfined_t"]:
+            found = machine.succeed(f"sesearch -A -s {domain} -c icmp_socket -p node_bind").strip()
+            assert found != "", domain
+
     with subtest("the Nix daemon runs in its domain and builds in the build domain"):
         machine.succeed("systemctl start nix-daemon.service")
         assert domain("nix-daemon.service") == "nix_daemon_t"

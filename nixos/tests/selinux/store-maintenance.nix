@@ -15,6 +15,9 @@
         type = "minimal";
         mode = "enforcing";
       };
+      # The timer does not fire during the test; the service is started
+      # by hand.
+      nix.optimise.automatic = true;
 
       virtualisation.memorySize = 2048;
     };
@@ -135,6 +138,25 @@
             "system_u:object_r:usr_t:s0",
         ), label(f"{twice}/lib/data")
         machine.fail("journalctl -b | grep -q 'conflicting specifications'")
+        healthy()
+
+    with subtest("the scheduled optimisation restores labels after it has finished"):
+        machine.succeed("systemctl start nix-optimise.service")
+        machine.wait_until_succeeds("! systemctl is-active -q nix-optimise.service")
+        assert machine.succeed("systemctl show -P Result nix-optimise.service").strip() == "success"
+        finished = int(
+            machine.succeed(
+                "systemctl show -P ExecMainExitTimestampMonotonic nix-optimise.service"
+            )
+        )
+        labelled = machine.succeed(
+            "journalctl -b -u nix-optimise.service -o short-monotonic --no-pager"
+            " | grep 'selinux-setup:' | tail -n 1"
+        )
+        assert labelled != "", "the labels were not looked at"
+        stamp = float(labelled.split("]")[0].strip("[ "))
+        assert stamp * 1000000 >= finished, f"labelled at {stamp}, optimiser finished at {finished}"
+        assert label(systemd) == "system_u:object_r:init_exec_t:s0", label(systemd)
         healthy()
 
     with subtest("linking files as they are added keeps labels right"):
