@@ -4,11 +4,17 @@
 # With `enforcing = false` the same script runs in permissive mode and
 # only prints the denials. That variant is a development tool: it shows
 # everything a policy change breaks in one run.
+#
+# With `latestKernel = true` it runs on the newest kernel instead of the
+# default one: kernels differ in what they ask the policy about.
 {
   enforcing ? true,
+  latestKernel ? false,
 }:
 {
-  name = if enforcing then "selinux-refpolicy" else "selinux-refpolicy-audit";
+  name =
+    (if enforcing then "selinux-refpolicy" else "selinux-refpolicy-audit")
+    + (if latestKernel then "-latest-kernel" else "");
 
   nodes.machine =
     { lib, pkgs, ... }:
@@ -30,6 +36,8 @@
       imports = [
         ./ext4-nix.nix
       ];
+
+      boot.kernelPackages = lib.mkIf latestKernel pkgs.linuxPackages_latest;
 
       security.selinux = {
         enable = true;

@@ -22,13 +22,13 @@ let
       inherit (pkgs) libselinux libsepol;
     }).overrideAttrs
       (old: {
-        # This test counts the extended attribute lookups of `ls` and
-        # fails on recent nixpkgs when coreutils is built with SELinux
-        # support. nixpkgs does not build it that way, so nothing there
-        # skips it.
+        # This test makes extended attribute calls that the build sandbox
+        # of recent Nix versions refuses. Only a build with SELinux
+        # support runs it, and nixpkgs has none, so nothing there skips
+        # it.
         postPatch = (old.postPatch or "") + ''
           if [ -e tests/ls/getxattr-speedup.sh ]; then
-            sed '2i echo "Skipping: fails with SELinux support" && exit 77' \
+            sed '2i echo "Skipping: needs extended attributes" && exit 77' \
               -i tests/ls/getxattr-speedup.sh
           fi
         '';
