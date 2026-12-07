@@ -318,6 +318,19 @@
         machine.wait_until_succeeds("test -b /dev/spare/data", timeout=120)
         machine.succeed("mkdir -p /mnt && mount /dev/spare/data /mnt && umount /mnt")
 
+    with subtest("the user of a service with DynamicUser can be looked up"):
+        machine.succeed(
+            "systemd-run --unit=dynamic-demo -p DynamicUser=yes -p User=dynamic-demo"
+            " /run/current-system/sw/bin/sleep infinity"
+        )
+        # Through nscd, as every program on the system does.
+        machine.wait_until_succeeds("getent passwd dynamic-demo")
+        machine.succeed("systemctl stop dynamic-demo.service")
+
+    with subtest("hostnamed starts and answers"):
+        machine.succeed("hostnamectl status >&2")
+        assert domain("systemd-hostnamed.service") == "systemd_hostnamed_t"
+
     with subtest("nothing was denied"):
         assert denials() == ""
 
