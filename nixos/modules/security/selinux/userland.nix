@@ -16,10 +16,23 @@ let
   # `pkgs.coreutils` comes from a bootstrap stage, so its default libselinux
   # would be evaluated in that stage's package set, which cannot build it.
   # Pass the final ones explicitly.
-  selinuxCoreutils = pkgs.coreutils.override {
-    selinuxSupport = true;
-    inherit (pkgs) libselinux libsepol;
-  };
+  selinuxCoreutils =
+    (pkgs.coreutils.override {
+      selinuxSupport = true;
+      inherit (pkgs) libselinux libsepol;
+    }).overrideAttrs
+      (old: {
+        # This test makes extended attribute calls that the build sandbox
+        # of recent Nix versions refuses. Only a build with SELinux
+        # support runs it, and nixpkgs has none, so nothing there skips
+        # it.
+        postPatch = (old.postPatch or "") + ''
+          if [ -e tests/ls/getxattr-speedup.sh ]; then
+            sed '2i echo "Skipping: needs extended attributes" && exit 77' \
+              -i tests/ls/getxattr-speedup.sh
+          fi
+        '';
+      });
 
   # nixpkgs disables SELinux in PAM outright, so flip the build flag.
   selinuxPam = pkgs.linux-pam.overrideAttrs (old: {

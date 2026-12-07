@@ -4,11 +4,17 @@
 # With `enforcing = false` the same script runs in permissive mode and
 # only prints the denials. That variant is a development tool: it shows
 # everything a policy change breaks in one run.
+#
+# With `latestKernel = true` it runs on the newest kernel instead of the
+# default one: kernels differ in what they ask the policy about.
 {
   enforcing ? true,
+  latestKernel ? false,
 }:
 {
-  name = if enforcing then "selinux-refpolicy" else "selinux-refpolicy-audit";
+  name =
+    (if enforcing then "selinux-refpolicy" else "selinux-refpolicy-audit")
+    + (if latestKernel then "-latest-kernel" else "");
 
   nodes.machine =
     { lib, pkgs, ... }:
@@ -30,6 +36,8 @@
       imports = [
         ./ext4-nix.nix
       ];
+
+      boot.kernelPackages = lib.mkIf latestKernel pkgs.linuxPackages_latest;
 
       security.selinux = {
         enable = true;
@@ -317,6 +325,19 @@
         )
         machine.wait_until_succeeds("test -b /dev/spare/data", timeout=120)
         machine.succeed("mkdir -p /mnt && mount /dev/spare/data /mnt && umount /mnt")
+
+    with subtest("the user of a service with DynamicUser can be looked up"):
+        machine.succeed(
+            "systemd-run --unit=dynamic-demo -p DynamicUser=yes -p User=dynamic-demo"
+            " /run/current-system/sw/bin/sleep infinity"
+        )
+        # Through nscd, as every program on the system does.
+        machine.wait_until_succeeds("getent passwd dynamic-demo")
+        machine.succeed("systemctl stop dynamic-demo.service")
+
+    with subtest("hostnamed starts and answers"):
+        machine.succeed("hostnamectl status >&2")
+        assert domain("systemd-hostnamed.service") == "systemd_hostnamed_t"
 
     with subtest("nothing was denied"):
         assert denials() == ""
