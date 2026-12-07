@@ -127,6 +127,7 @@ All run as NixOS VM tests (`nix flake check`).
 | `selinux-store-maintenance` | Store verification passes on a labelled store; optimisation and the label; garbage collection; a path that returns is labelled again. |
 | `selinux-recovery` | An enforcing configuration boots permissive with `enforcing=0` on the kernel command line, and without SELinux when it is left out of `lsm=`. |
 | `selinux-ephemeral-root` | With the root on tmpfs and only the store kept, both policies boot enforcing with no denials, twice; the store is not labelled again. |
+| `selinux-refpolicy-latest-kernel` | The reference policy test on the newest kernel, which asks the policy about things the default kernel does not. |
 | `selinux-refpolicy-audit` | Development tool: the reference policy test in permissive mode, printing a summary of denials. |
 
 Measured with KVM on a 32-core desktop (`nix build .#selinux-measure-desktop` for the second row):

@@ -108,6 +108,9 @@
           );
 
           selinux-refpolicy = selinuxTest pkgs (import ./nixos/tests/selinux/refpolicy.nix { });
+          selinux-refpolicy-latest-kernel = selinuxTest pkgs (
+            import ./nixos/tests/selinux/refpolicy.nix { latestKernel = true; }
+          );
 
           selinux-store-maintenance = selinuxTest pkgs ./nixos/tests/selinux/store-maintenance.nix;
 

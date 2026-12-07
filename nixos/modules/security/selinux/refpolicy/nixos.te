@@ -229,9 +229,14 @@ allow systemd_logind_t initrc_t:lnk_file read_lnk_file_perms;
 
 # Users of services with DynamicUser are looked up over a socket of the
 # service manager under /run/systemd/userdb. udev does that for rules
-# that name a user or group.
+# that name a user or group, and the login programs for every session.
+# On Linux 7 the lookup also reads the socket file itself, which the
+# reference policy does not expect of a socket.
+gen_require(`
+	type local_login_t, sshd_t;
+')
 systemd_stream_connect_userdb(udev_t)
-allow udev_t systemd_userdbd_runtime_t:sock_file read_sock_file_perms;
+allow { local_login_t sshd_t systemd_logind_t systemd_user_runtime_dir_t udev_t } systemd_userdbd_runtime_t:sock_file read_sock_file_perms;
 optional_policy(`
 	gen_require(`
 		type nscd_t;
