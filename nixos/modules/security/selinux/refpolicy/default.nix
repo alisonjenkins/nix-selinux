@@ -33,6 +33,12 @@
       mkdir -p policy/modules/nixos
       cp ${./nixos.te} policy/modules/nixos/nixos.te
       cp ${./nixos.fc} policy/modules/nixos/nixos.fc
+      # Reference policy 2.20260922 labels /var/lib/lastlog in authlogin.fc
+      # itself; a second identical rule fails file_contexts validation.
+      # Keep ours only for releases that lack it.
+      if grep -q '^/var/lib/lastlog(' policy/modules/system/authlogin.fc; then
+        sed -i '\|^/var/lib/lastlog(|d' policy/modules/nixos/nixos.fc
+      fi
       cp ${./nixos.if} policy/modules/nixos/nixos.if
       echo '<summary>NixOS-specific policy.</summary>' > policy/modules/nixos/metadata.xml
     ''
